@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上司攻略シミュレーション</title>
+    <style>
+        body { font-family: 'Yu Gothic', sans-serif; background-color: #f4f7f6; color: #333; text-align: center; padding: 50px; }
+        #app-container { background: white; max-width: 800px; margin: 0 auto; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; }
+        .question-text { font-size: 1.2em; margin-bottom: 20px; text-align: left; line-height: 1.6; }
+        .choice-btn { display: block; width: 100%; padding: 15px; margin: 10px 0; font-size: 1em; background-color: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; transition: 0.3s; }
+        .choice-btn:hover { background-color: #2980b9; }
+        #result-area { display: none; margin-top: 20px; padding: 20px; background-color: #e8f8f5; border-radius: 5px; text-align: left;}
+        #next-btn, #restart-btn { margin-top: 20px; padding: 10px 30px; font-size: 1.1em; background-color: #2ecc71; color: white; border: none; border-radius: 5px; cursor: pointer; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <h1 id="title">上司攻略シミュレーション</h1>
+    <div id="status">第 <span id="current-q">1</span> 問 / 全 5 問</div>
+    <hr>
+    
+    <div id="quiz-area">
+        <p id="scenario" class="question-text"></p>
+        <div id="choices"></div>
+    </div>
+
+    <div id="result-area">
+        <h3 id="judgment"></h3>
+        <p id="explanation"></p>
+    </div>
+
+    <button id="next-btn" onclick="nextQuestion()">次の問題へ</button>
+    <button id="restart-btn" onclick="location.reload()">最初からやり直す</button>
+</div>
+
+<script>
+    const questions = [
+        {
+            scenario: "【第1問：初動の対応】<br>あなたは重要プロジェクトの担当者です。納品を3日後に控えた今日、上司の鈴木課長（早口で結論を急ぐ主導型）が焦った様子でやってきました。<br><br>「急な仕様変更の依頼が来た！明日の朝イチまでに機能追加してくれ！」<br><br>課長は早口で焦っており、すぐに結論を求めています。第一声、どう返答しますか？",
+            choices: [
+                { text: "A: （ゆっくりとしたペースで）「えっと…明日ですか…厳しいかもしれません…」", correct: false, explanation: "【不正解】ペーシング（ペースを合わせる）ができておらず、主導型の上司をイライラさせてしまいます。" },
+                { text: "B: （早めのペースで）「急な仕様変更ですね！まずは対応可能か直ちに確認します！」", correct: true, explanation: "【正解】主導型に合わせて結論ファーストで返しつつ、話すペースを合わせる（ペーシング）ことで安心感を与えられます。" },
+                { text: "C: （大慌てして）「えええ！明日朝イチですか！？どうしましょう！」", correct: false, explanation: "【不正解】ミラーリングのやりすぎ（焦りまで同調する）は逆効果になります。" }
+            ]
+        },
+        {
+            scenario: "【第2問：スケジュールの交渉】<br>確認の結果、明日朝イチは100%不可能でした。これをどう伝えますか？",
+            choices: [
+                { text: "A: 「絶対に無理です。納品直前に追加を受ける方がおかしいので断ってください！」", correct: false, explanation: "【不正解】相手を押し付ける「攻撃的」な対応です。" },
+                { text: "B: 「現状では不可能です。ただ、〇〇を後回しにすれば明日の夕方には可能です。」", correct: true, explanation: "【正解】相手を尊重しつつ自分の限界も伝える「アサーティブ」な対応です。代替案を出せている点も高評価です。" },
+                { text: "C: 「…はい。なんとか今日徹夜して、死ぬ気で終わらせます…。」", correct: false, explanation: "【不正解】自分を押し殺す「非主張的」な対応で、後々トラブルになります。" }
+            ]
+        },
+        {
+            scenario: "【第3問：成果物の提出】<br>夕方納品で合意し、無事に作業が完了しました。どう提出しますか？",
+            choices: [
+                { text: "A: 無言でファイルを添付し「完了しました」とだけ事務的に送る。", correct: false, explanation: "【不正解】業務的な関係にとどまり、ストローク（働きかけ）が不足しています。" },
+                { text: "B: 「終わりました。無茶振りで本当に大変でしたよ」と嫌味を言う。", correct: false, explanation: "【不正解】否定的なストロークを与えており、関係を悪化させます。" },
+                { text: "C: 「完了しました！確認しやすいよう、変更箇所リストも別途つけておきました」", correct: true, explanation: "【正解】上司のメリットを先回りする「付加価値（社会的交換理論）」を提供できています！" }
+            ]
+        },
+        {
+            scenario: "【第4問：共感とストローク】<br>翌週、鈴木課長が嬉しそうに報告に来ました。<br><br>「先週の追加機能、クライアントが『対応が早くて助かった』と大絶賛だったよ。うちのチームの評価も上がったな！」<br><br>どう返答しますか？",
+            choices: [
+                { text: "A: 「そうですか。それはよかったです。」", correct: false, explanation: "【不正解】反応が薄く、相手の存在や感情を認める「ストローク」が不足しています。" },
+                { text: "B: 「チームの評価が上がったんですね！課長がすぐに判断してくれたおかげです。」", correct: true, explanation: "【正解】相手の言葉を繰り返す「バックトラッキング」で共感を示しつつ、肯定的なストロークを返せています。" },
+                { text: "C: 「当然です！私が徹夜ギリギリまで一人で頑張りましたからね！」", correct: false, explanation: "【不正解】自己主張が強すぎ（攻撃的）て、チームとしての成果を台無しにする発言です。" }
+            ]
+        },
+        {
+            scenario: "【第5問：イングループへの壁】<br>プロジェクトが無事完了し、鈴木課長からこう言われました。<br><br>「色々無理を聞いてもらったお祝いに、今度の土曜、チームでBBQでもどうだ？」<br><br>あなたはどう答えますか？",
+            choices: [
+                { text: "A: 「土曜は休みなので行きません。業務外の付き合いは控えています。」", correct: false, explanation: "【不正解】アウトグループ（ビジネス関係のみ）にとどまる選択です。信頼関係を深めるチャンスを逃しています。" },
+                { text: "B: 「ぜひ行きたいです！買い出しや準備など、私にできることがあれば任せてください！」", correct: true, explanation: "【正解】上司の提案に真っ先に賛同し、自ら付加価値を提供する（社会的交換理論）。これでイングループ入り確定です！" },
+                { text: "C: 「課長のおごりですよね？高いお肉が食べたいです！」", correct: false, explanation: "【不正解】自分のメリットばかり主張しており、上司からの評価を下げてしまいます。" }
+            ]
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function renderQuestion() {
+        document.getElementById("result-area").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        document.getElementById("choices").style.display = "block";
+        
+        const q = questions[currentQuestionIndex];
+        document.getElementById("current-q").innerText = currentQuestionIndex + 1;
+        document.getElementById("scenario").innerHTML = q.scenario;
+        
+        const choicesDiv = document.getElementById("choices");
+        choicesDiv.innerHTML = "";
+        q.choices.forEach((choice, index) => {
+            const btn = document.createElement("button");
+            btn.className = "choice-btn";
+            btn.innerText = choice.text;
+            btn.onclick = () => selectAnswer(choice);
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    function selectAnswer(choice) {
+        document.getElementById("choices").style.display = "none";
+        const resultArea = document.getElementById("result-area");
+        resultArea.style.display = "block";
+        
+        if (choice.correct) {
+            score++;
+            document.getElementById("judgment").innerText = "⭕️ 正解！";
+            document.getElementById("judgment").style.color = "#27ae60";
+        } else {
+            document.getElementById("judgment").innerText = "❌ 不正解...";
+            document.getElementById("judgment").style.color = "#c0392b";
+        }
+        document.getElementById("explanation").innerText = choice.explanation;
+
+        document.getElementById("next-btn").style.display = "inline-block";
+        if (currentQuestionIndex === questions.length - 1) {
+            document.getElementById("next-btn").innerText = "最終結果を見る";
+        }
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            renderQuestion();
+        } else {
+            showEnding();
+        }
+    }
+
+    function showEnding() {
+        document.getElementById("status").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        document.getElementById("result-area").style.display = "none";
+        document.getElementById("choices").style.display = "none";
+
+        let endingText = "";
+        if (score >= 4) {
+            endingText = "<h2 style='color:#f39c12;'>🌟 イングループ（最強の右腕）エンディング</h2><p>素晴らしい！LMX理論における「イングループ」に入りました。上司からの信頼が絶大になり、裁量も大きくなります。明日からすぐに実践しましょう！</p>";
+        } else if (score >= 2) {
+            endingText = "<h2 style='color:#2980b9;'>😐 アウトグループ（単なる同僚）エンディング</h2><p>関係は可もなく不可もなく。「アウトグループ」にとどまりました。業務上の関係は維持できていますが、ピンチの時に助け合える強い協力体制には至っていません。</p>";
+        } else {
+            endingText = "<h2 style='color:#c0392b;'>💥 関係崩壊エンディング</h2><p>残念！上司との関係は悪化し、お互いにストレスを抱える結果となりました。今日学んだ理論をもう一度復習してみましょう！</p>";
+        }
+
+        document.getElementById("scenario").innerHTML = endingText + `<br><h3 style='font-size:1.5em;'>あなたの正解数: ${score} / 5</h3>`;
+        document.getElementById("restart-btn").style.display = "inline-block";
+    }
+
+    // 初期化
+    renderQuestion();
+</script>
+</body>
+</html>
